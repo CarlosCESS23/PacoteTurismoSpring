@@ -1,29 +1,27 @@
 package com.example.pacoteturismospring.DTO;
 
+import com.example.pacoteturismospring.ennum.ItemServico;
 import com.example.pacoteturismospring.model.Pacote;
 
-public class PacoteOutputDTO {
-    private String origem;
-    private String destino;
+import java.util.List;
 
-    public PacoteOutputDTO(Pacote pacote){
-        setOrigem(pacote.getOrigem());
-        setDestino(pacote.getDestino());
+public record PacoteOutputDTO(
+        Long id,
+        String destino,
+        List<ItemResumoDTO> itens,
+        double total
+) {
+    public PacoteOutputDTO(Pacote pacote) {
+        this(
+                pacote.getId(),
+                pacote.getDestino(),
+                pacote.getItens().stream()
+                        .map(item -> new ItemResumoDTO(item.getTipo(), item.getValor()))
+                        .toList(),
+                pacote.getTotal()
+        );
     }
 
-    public String getDestino() {
-        return destino;
-    }
-
-    public void setDestino(String destino) {
-        this.destino = destino;
-    }
-
-    public String getOrigem() {
-        return origem;
-    }
-
-    public void setOrigem(String origem) {
-        this.origem = origem;
+    public record ItemResumoDTO(ItemServico tipo, double valor) {
     }
 }

@@ -14,9 +14,6 @@ public class Pacote {
     private Long id;
 
     @Column(nullable = false)
-    private String origem;
-
-    @Column(nullable = false)
     private String destino;
 
 
@@ -32,7 +29,6 @@ public class Pacote {
     }
 
     public Pacote(String origem, String destino) {
-        this.origem = origem;
         this.destino = destino;
     }
 
@@ -69,14 +65,6 @@ public class Pacote {
         this.id = id;
     }
 
-    public String getOrigem() {
-        return origem;
-    }
-
-    public void setOrigem(String origem) {
-        this.origem = origem;
-    }
-
     public String getDestino() {
         return destino;
     }
@@ -109,7 +97,6 @@ public class Pacote {
     @Override
     public String toString() {
         return "Pacote{" +
-                "origem='" + origem + '\'' +
                 ", destino='" + destino + '\'' +
                 ", Valor total=" + getTotal() +
                 '}';

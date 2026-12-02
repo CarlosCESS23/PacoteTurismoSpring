@@ -1,18 +1,17 @@
-version: '3.8'
-
 services:
-  postgres:
-    image: 'postgres:15-alpine'
-    container_name: ContainerHotel
-    restart: always
-    environment:
-      POSTGRES_USER: ${POST_USER}
-      POSTGRES_PASSWORD: ${POST_SENHA}
-      POSTGRES_DB: ${POST_DB}
+  mysql:
+    image: mysql:8.4
+    container_name: meu-mysql
+    restart: unless-stopped
     ports:
-      - '5432:5432'
+      - "127.0.0.1:3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: PacoteTurismoDB
+      MYSQL_USER: PacoteTurismoUser
+      MYSQL_PASSWORD: 1223
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mysql_data:/var/lib/mysql
 
 volumes:
-  postgres_data:
+  mysql_data:
