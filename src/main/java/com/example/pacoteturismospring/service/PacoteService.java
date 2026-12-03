@@ -82,6 +82,30 @@ public class PacoteService {
         return new PacoteOutputDTO(pacoteRepository.save(pacote));
     }
 
+    @Transactional(readOnly = true)
+    public PacoteOutputDTO buscar(Long id) {
+        return pacoteRepository.findById(id)
+                .map(PacoteOutputDTO::new)
+                .orElseThrow(() -> pacoteNaoEncontrado(id));
+    }
+
+    @Transactional
+    public void excluir(Long id) {
+        Pacote pacote = pacoteRepository.buscarParaExclusao(id)
+                .orElseThrow(() -> pacoteNaoEncontrado(id));
+        List<Long> idsItens = pacote.getItens().stream().map(Item::getId).toList();
+
+        pacoteRepository.delete(pacote);
+        pacoteRepository.flush();
+        if (!idsItens.isEmpty()) {
+            itemRepository.excluirSemPacote(idsItens);
+        }
+    }
+
+    private ResponseStatusException pacoteNaoEncontrado(Long id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Pacote " + id + " não encontrado.");
+    }
+
     private Item consultarItem(ItemServico tipo, String campoValor, Supplier<Object> consulta) {
         Object resposta;
         try {

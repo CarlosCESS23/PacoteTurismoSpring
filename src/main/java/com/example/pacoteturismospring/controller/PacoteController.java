@@ -5,6 +5,9 @@ import com.example.pacoteturismospring.DTO.PacoteOutputDTO;
 import com.example.pacoteturismospring.service.PacoteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,5 +29,16 @@ public class PacoteController {
         PacoteOutputDTO pacoteCriado = pacoteService.create(inputDTO);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(pacoteCriado);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<PacoteOutputDTO> buscar(@PathVariable Long id) {
+        return ResponseEntity.ok(pacoteService.buscar(id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        pacoteService.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 }
