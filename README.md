@@ -18,10 +18,10 @@ java src/main/java/com/example/pacoteturismospring/SimuladorTurismo.java
 
 | Serviço | Porta | Consulta | Preço para Belém |
 | --- | --- | --- | ---: |
-| Passagem aérea | 8081 | `GET /passagens?destino=Belém` | R$ 650,00 |
-| Hotel | 8082 | `GET /hoteis?destino=Belém` | R$ 400,00 |
-| Aluguel de carro | 8083 | `GET /carros?destino=Belém` | R$ 150,00 |
-| Seguro viagem | 8084 | `GET /seguros?destino=Belém` | R$ 50,00 |
+| Passagem aérea | 8081 | `GET /api/passagens?destino=Belém` | R$ 650,00 |
+| Hotel | 8082 | `GET /api/hoteis?destino=Belém` | R$ 400,00 |
+| Aluguel de carro | 8083 | `GET /api/carros?destino=Belém` | R$ 150,00 |
+| Seguro viagem | 8084 | `GET /api/seguros?destino=Belém` | R$ 50,00 |
 
 Se alguma porta estiver ocupada, passe uma porta inicial no comando do simulador. Por exemplo, acrescente `18081` para usar as portas 18081 a 18084 e atualize as quatro URLs em [application.properties](src/main/resources/application.properties).
 
@@ -51,7 +51,7 @@ curl -i http://localhost:8090/api/pacotes/1
 A sequência retorna `200`, `200`, `204` e `404`. Também dá para testar a consulta de um serviço isoladamente:
 
 ```bash
-curl -G http://localhost:8082/hoteis --data-urlencode 'destino=Belém'
+curl -G http://localhost:8082/api/hoteis --data-urlencode 'destino=Belém'
 ```
 
 ### Catálogo de teste
@@ -59,10 +59,10 @@ curl -G http://localhost:8082/hoteis --data-urlencode 'destino=Belém'
 Cada serviço tem 30 ofertas fictícias, uma por destino. Faça um GET sem o filtro `destino` para listar todas as ofertas do serviço:
 
 ```bash
-curl http://localhost:8081/passagens
-curl http://localhost:8082/hoteis
-curl http://localhost:8083/carros
-curl http://localhost:8084/seguros
+curl http://localhost:8081/api/passagens
+curl http://localhost:8082/api/hoteis
+curl http://localhost:8083/api/carros
+curl http://localhost:8084/api/seguros
 ```
 
 Copie o campo `destino` de qualquer oferta e use-o no corpo do `POST /api/pacotes`. Os quatro catálogos atendem às mesmas cidades. Alguns exemplos para conferir o total:
@@ -79,6 +79,14 @@ Copie o campo `destino` de qualquer oferta e use-o no corpo do `POST /api/pacote
 
 ## Trocar pelos serviços da turma
 
-Em [application.properties](src/main/resources/application.properties), ajuste as propriedades `api.<serviço>.url` para os IPs e as portas das equipes. As chaves de serviço são `passagens`, `hoteis`, `carros` e `seguros`. Cada uma aceita também `api.<serviço>.rota` e `api.<serviço>.campo-valor` (por padrão, `valor`).
+O perfil [turma](src/main/resources/application-turma.properties) usa `http://192.168.137.120:8080/api/passagens` para passagem aérea. Hotel, carro e seguro continuam apontando para os simuladores. Inicie o simulador e rode a API com o perfil ativo:
 
-Os clientes enviam `destino` como parâmetro de consulta. Se uma equipe usar outro filtro, como `codigoIBGE`, ajuste o cliente correspondente em [client](src/main/java/com/example/pacoteturismospring/client). Confirme o JSON de cada equipe. No contrato atual, o serviço aceita um objeto ou seleciona a primeira opção de uma lista.
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=turma
+```
+
+Na IDE, defina `SPRING_PROFILES_ACTIVE=turma`. No Bruno, envie `POST http://localhost:8090/api/pacotes` com `{"destino":"Belém"}`. A API aérea devolve o catálogo com o campo `preco` e códigos como `BEL` em `destino`. O integrador converte a cidade para o código e usa a primeira passagem correspondente. Também há mapeamentos para Boa Vista, Macapá, Porto Velho e Palmas. Execute sem o perfil `turma` para usar os quatro simuladores.
+
+Quando receber outra URL, descomente e ajuste `api.<serviço>.url`, `api.<serviço>.rota` e `api.<serviço>.campo-valor` no perfil `turma`. A URL base contém protocolo, IP e porta. A rota contém o caminho da API e começa com `/`. O campo de valor é o nome da chave de preço no JSON.
+
+Os clientes de hotel, carro e seguro enviam `?destino={destino}`. Se outra equipe exigir `codigoIBGE`, devolver uma lista sem aplicar o filtro ou usar um JSON com campos aninhados, adapte o cliente correspondente em [client](src/main/java/com/example/pacoteturismospring/client). Confira o GET da equipe antes de testar a criação pelo integrador.

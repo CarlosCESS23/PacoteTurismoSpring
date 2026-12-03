@@ -5,7 +5,6 @@ import com.example.pacoteturismospring.model.Pacote;
 
 public class PacoteInputDTO {
     private String destino;
-    // itens também precisa ser adicionado????
 
     public PacoteInputDTO(){}
 

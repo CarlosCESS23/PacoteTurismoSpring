@@ -69,10 +69,10 @@ public class PacoteService {
         pacote.setDestino(destino);
 
         List<Item> itens = List.of(
-                consultarItem(ItemServico.AEREO, campoValorPassagem, () -> passagemClient.buscarPorDestino(destino)),
-                consultarItem(ItemServico.HOTEL, campoValorHotel, () -> hotelClient.buscarPorDestino(destino)),
-                consultarItem(ItemServico.CARRO, campoValorCarro, () -> carroClient.buscarPorDestino(destino)),
-                consultarItem(ItemServico.SEGURO, campoValorSeguro, () -> seguroClient.buscarPorDestino(destino))
+                consultarItem(ItemServico.AEREO, campoValorPassagem, () -> passagemClient.buscarPorDestino(destino))
+//                consultarItem(ItemServico.HOTEL, campoValorHotel, () -> hotelClient.buscarPorDestino(destino)),
+//                consultarItem(ItemServico.CARRO, campoValorCarro, () -> carroClient.buscarPorDestino(destino)),
+//                consultarItem(ItemServico.SEGURO, campoValorSeguro, () -> seguroClient.buscarPorDestino(destino))
         );
 
         for (Item item : itemRepository.saveAll(itens)) {

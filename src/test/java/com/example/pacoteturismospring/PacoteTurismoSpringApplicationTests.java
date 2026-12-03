@@ -2,6 +2,7 @@ package com.example.pacoteturismospring;
 
 import com.example.pacoteturismospring.DTO.PacoteOutputDTO;
 import com.example.pacoteturismospring.DTO.PacoteOutputDTO.ItemResumoDTO;
+import com.example.pacoteturismospring.client.PassagemClient;
 import com.example.pacoteturismospring.ennum.ItemServico;
 import com.example.pacoteturismospring.repository.ItemRepository;
 import com.example.pacoteturismospring.repository.PacoteRepository;
@@ -18,6 +19,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -119,10 +121,10 @@ class PacoteTurismoSpringApplicationTests {
     @Test
     void criaPacotesParaOsTrintaDestinosDosCatalogos() {
         Map<ItemServico, Map<String, Integer>> catalogos = Map.of(
-                ItemServico.AEREO, catalogo(SimuladorTurismo.PASSAGENS, "/passagens"),
-                ItemServico.HOTEL, catalogo(SimuladorTurismo.HOTEIS, "/hoteis"),
-                ItemServico.CARRO, catalogo(SimuladorTurismo.CARROS, "/carros"),
-                ItemServico.SEGURO, catalogo(SimuladorTurismo.SEGUROS, "/seguros"));
+                ItemServico.AEREO, catalogo(SimuladorTurismo.PASSAGENS, "/api/passagens"),
+                ItemServico.HOTEL, catalogo(SimuladorTurismo.HOTEIS, "/api/hoteis"),
+                ItemServico.CARRO, catalogo(SimuladorTurismo.CARROS, "/api/carros"),
+                ItemServico.SEGURO, catalogo(SimuladorTurismo.SEGUROS, "/api/seguros"));
         var destinos = catalogos.get(ItemServico.AEREO).keySet();
         assertThat(destinos).hasSize(30).contains("Manaus", "Foz do Iguaçu", "Bonito");
         catalogos.values().forEach(ofertas -> assertThat(ofertas.keySet()).isEqualTo(destinos));
@@ -142,6 +144,27 @@ class PacoteTurismoSpringApplicationTests {
             assertThat(pacote.itens()).containsExactlyInAnyOrderElementsOf(itensEsperados);
             assertThat(pacote.total()).isEqualTo(itensEsperados.stream().mapToDouble(ItemResumoDTO::valor).sum());
         }
+    }
+
+    @Test
+    void filtraCatalogoAereoPorCodigoIataQuandoServidorNaoAplicaFiltro() {
+        HttpServer servidor = SERVIDORES.get(SimuladorTurismo.PASSAGENS);
+        servidor.createContext("/catalogo-aereo", requisicao -> {
+            try (requisicao) {
+                byte[] corpo = """
+                        [{"destino":"MCP","preco":400},{"destino":"BEL","preco":550},
+                         {"destino":"BEL","preco":650}]
+                        """.getBytes(StandardCharsets.UTF_8);
+                requisicao.getResponseHeaders().set("Content-Type", "application/json");
+                requisicao.sendResponseHeaders(200, corpo.length);
+                requisicao.getResponseBody().write(corpo);
+            }
+        });
+        PassagemClient client = new PassagemClient(
+                "http://127.0.0.1:" + servidor.getAddress().getPort(), "/catalogo-aereo", true);
+
+        assertThat(client.buscarPorDestino("Belém")).isEqualTo(List.of(Map.of("destino", "BEL", "preco", 550)));
+        assertThat(client.buscarPorDestino("Manaus")).isEqualTo(List.of());
     }
 
     @Test

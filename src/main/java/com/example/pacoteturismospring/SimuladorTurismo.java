@@ -14,10 +14,10 @@ import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
 public enum SimuladorTurismo {
-    PASSAGENS("/passagens", 0, Destino::passagem),
-    HOTEIS("/hoteis", 1, Destino::hotel),
-    CARROS("/carros", 2, Destino::carro),
-    SEGUROS("/seguros", 3, Destino::seguro);
+    PASSAGENS("/api/passagens", 0, Destino::passagem),
+    HOTEIS("/api/hoteis", 1, Destino::hotel),
+    CARROS("/api/carros", 2, Destino::carro),
+    SEGUROS("/api/seguros", 3, Destino::seguro);
 
     private record Destino(String nome, int passagem, int hotel, int carro, int seguro) {
     }
