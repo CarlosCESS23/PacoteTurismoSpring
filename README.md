@@ -53,9 +53,28 @@ A sequência retorna `200`, `204` e `404`. Também dá para testar a consulta de
 curl -G http://localhost:8082/hoteis --data-urlencode 'destino=Belém'
 ```
 
+### Catálogo de teste
+
+Cada serviço tem 30 ofertas fictícias, uma por destino. Faça um GET sem o filtro `destino` para listar todas as ofertas do serviço:
+
+```bash
+curl http://localhost:8081/passagens
+curl http://localhost:8082/hoteis
+curl http://localhost:8083/carros
+curl http://localhost:8084/seguros
+```
+
+Copie o campo `destino` de qualquer oferta e use-o no corpo do `POST /api/pacotes`. Os quatro catálogos atendem às mesmas cidades. Alguns exemplos para conferir o total:
+
+| Destino | Passagem | Hotel | Carro | Seguro | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Belém | R$ 650 | R$ 400 | R$ 150 | R$ 50 | R$ 1.250 |
+| Manaus | R$ 720 | R$ 360 | R$ 170 | R$ 55 | R$ 1.305 |
+| Foz do Iguaçu | R$ 750 | R$ 405 | R$ 177 | R$ 56 | R$ 1.388 |
+
 ## Testes automatizados
 
-`./mvnw test` inicia a API, os quatro simuladores em portas livres e um banco H2 de teste. A suíte valida criação, preços, consulta, exclusão e a resposta para um destino sem oferta.
+`./mvnw test` inicia a API, os quatro simuladores em portas livres e um banco H2 de teste. A suíte cria um pacote para cada um dos 30 destinos, confere os itens e os totais e testa consulta, exclusão e a resposta para um destino sem oferta.
 
 ## Trocar pelos serviços da turma
 

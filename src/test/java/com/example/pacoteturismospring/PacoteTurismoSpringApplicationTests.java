@@ -18,10 +18,11 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
-import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class PacoteTurismoSpringApplicationTests {
 
-    private static final List<HttpServer> SERVIDORES = new ArrayList<>();
+    private static final Map<SimuladorTurismo, HttpServer> SERVIDORES = new EnumMap<>(SimuladorTurismo.class);
     private static final String PACOTES = "/api/pacotes";
 
     @LocalServerPort
@@ -50,7 +51,7 @@ class PacoteTurismoSpringApplicationTests {
         try {
             for (SimuladorTurismo simulador : SimuladorTurismo.values()) {
                 HttpServer servidor = simulador.iniciar(0);
-                SERVIDORES.add(servidor);
+                SERVIDORES.put(simulador, servidor);
                 String servico = simulador.name().toLowerCase(Locale.ROOT);
                 propriedades.add("api." + servico + ".url",
                         () -> "http://127.0.0.1:" + servidor.getAddress().getPort());
@@ -63,7 +64,7 @@ class PacoteTurismoSpringApplicationTests {
 
     @AfterAll
     static void pararSimuladores() {
-        SERVIDORES.forEach(servidor -> servidor.stop(0));
+        SERVIDORES.values().forEach(servidor -> servidor.stop(0));
         SERVIDORES.clear();
     }
 
@@ -107,16 +108,56 @@ class PacoteTurismoSpringApplicationTests {
     }
 
     @Test
+    void criaPacotesParaOsTrintaDestinosDosCatalogos() {
+        Map<ItemServico, Map<String, Integer>> catalogos = Map.of(
+                ItemServico.AEREO, catalogo(SimuladorTurismo.PASSAGENS, "/passagens"),
+                ItemServico.HOTEL, catalogo(SimuladorTurismo.HOTEIS, "/hoteis"),
+                ItemServico.CARRO, catalogo(SimuladorTurismo.CARROS, "/carros"),
+                ItemServico.SEGURO, catalogo(SimuladorTurismo.SEGUROS, "/seguros"));
+        var destinos = catalogos.get(ItemServico.AEREO).keySet();
+        assertThat(destinos).hasSize(30).contains("Manaus", "Foz do Iguaçu", "Bonito");
+        catalogos.values().forEach(ofertas -> assertThat(ofertas.keySet()).isEqualTo(destinos));
+
+        RestClient api = cliente();
+        for (String destino : destinos) {
+            var criacao = api.post().uri(PACOTES).contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("destino", destino)).retrieve().toEntity(PacoteOutputDTO.class);
+
+            assertThat(criacao.getStatusCode()).as("Criação para %s", destino).isEqualTo(HttpStatus.CREATED);
+            PacoteOutputDTO pacote = criacao.getBody();
+            assertThat(pacote).isNotNull();
+            assertThat(pacote.destino()).isEqualTo(destino);
+            List<ItemResumoDTO> itensEsperados = catalogos.entrySet().stream()
+                    .map(entrada -> new ItemResumoDTO(entrada.getKey(), entrada.getValue().get(destino)))
+                    .toList();
+            assertThat(pacote.itens()).containsExactlyInAnyOrderElementsOf(itensEsperados);
+            assertThat(pacote.total()).isEqualTo(itensEsperados.stream().mapToDouble(ItemResumoDTO::valor).sum());
+        }
+    }
+
+    @Test
     void destinoSemOfertaNaoGravaPacoteNemItens() {
         long pacotesAntes = pacoteRepository.count();
         long itensAntes = itemRepository.count();
 
         var resposta = cliente().post().uri(PACOTES).contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("destino", "Manaus")).retrieve().toBodilessEntity();
+                .body(Map.of("destino", "Cidade sem oferta")).retrieve().toBodilessEntity();
 
         assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(pacoteRepository.count()).isEqualTo(pacotesAntes);
         assertThat(itemRepository.count()).isEqualTo(itensAntes);
+    }
+
+    private Map<String, Integer> catalogo(SimuladorTurismo simulador, String rota) {
+        int portaServico = SERVIDORES.get(simulador).getAddress().getPort();
+        Oferta[] ofertas = RestClient.create("http://127.0.0.1:" + portaServico)
+                .get().uri(rota).retrieve().body(Oferta[].class);
+
+        assertThat(ofertas).hasSize(30);
+        return List.of(ofertas).stream().collect(Collectors.toMap(Oferta::destino, Oferta::valor));
+    }
+
+    private record Oferta(String destino, int valor) {
     }
 
     private RestClient cliente() {
