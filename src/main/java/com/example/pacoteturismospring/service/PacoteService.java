@@ -89,6 +89,13 @@ public class PacoteService {
                 .orElseThrow(() -> pacoteNaoEncontrado(id));
     }
 
+    @Transactional(readOnly = true)
+    public List<PacoteOutputDTO> listarTodos() {
+        return pacoteRepository.findAll().stream()
+                .map(PacoteOutputDTO::new)
+                .toList();
+    }
+
     @Transactional
     public void excluir(Long id) {
         Pacote pacote = pacoteRepository.buscarParaExclusao(id)

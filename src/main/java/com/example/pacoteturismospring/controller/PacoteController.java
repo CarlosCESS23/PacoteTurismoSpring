@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/pacotes")
 public class PacoteController {
@@ -29,6 +31,11 @@ public class PacoteController {
         PacoteOutputDTO pacoteCriado = pacoteService.create(inputDTO);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(pacoteCriado);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<PacoteOutputDTO>> listarTodos() {
+        return ResponseEntity.ok(pacoteService.listarTodos());
     }
 
     @GetMapping("/{id}")

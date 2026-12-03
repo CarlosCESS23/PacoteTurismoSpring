@@ -91,6 +91,15 @@ class PacoteTurismoSpringApplicationTests {
         assertThat(pacoteRepository.count()).isEqualTo(pacotesAntes + 1);
         assertThat(itemRepository.count()).isEqualTo(itensAntes + 4);
 
+        var listagem = api.get().uri(PACOTES).retrieve().toEntity(PacoteOutputDTO[].class);
+        assertThat(listagem.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(listagem.getBody()).filteredOn(item -> item.id().equals(pacote.id()))
+                .singleElement().satisfies(item -> {
+                    assertThat(item.destino()).isEqualTo(pacote.destino());
+                    assertThat(item.total()).isEqualTo(pacote.total());
+                    assertThat(item.itens()).containsExactlyInAnyOrderElementsOf(pacote.itens());
+                });
+
         String rota = PACOTES + "/" + pacote.id();
         var consulta = api.get().uri(rota).retrieve().toEntity(PacoteOutputDTO.class);
         assertThat(consulta.getStatusCode()).isEqualTo(HttpStatus.OK);
